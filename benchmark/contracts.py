@@ -23,6 +23,7 @@ MAX_RECORDS = 500
 # Diagnostics emit rule names only. Offending values may contain private data.
 SOURCE_RULES = {
     "private_key": re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----"),
+    "encoded_private_key": re.compile(r"LS0tLS1CRUdJTi[A-Za-z0-9+/=]{12,}"),
     "credential": re.compile(
         r"\b(?:gh[pousr]_[a-z0-9_]{16,}|github_pat_[a-z0-9_]{16,}|"
         r"sk-(?:proj-)?[a-z0-9_-]{16,}|AKIA[A-Z0-9]{16})\b", re.I

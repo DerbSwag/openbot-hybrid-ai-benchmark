@@ -53,19 +53,21 @@ jobs:
           bootstrap="$RUNNER_TEMP/benchmark-bootstrap"
           work=$(mktemp -d "$RUNNER_TEMP/benchmark-validate.XXXXXX")
           mkdir "$work/agent"
-          opts=(--rm --pull never --platform linux/amd64 --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,exec
+          common_opts=(--rm --pull never --platform linux/amd64 --network none --read-only
             --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)")
+          evaluator_opts=("${common_opts[@]}" --tmpfs /tmp:rw,nosuid,nodev,exec)
+          agent_opts=("${common_opts[@]}" --tmpfs /tmp:rw,nosuid,nodev,noexec)
           project=()
           for path in benchmark fixtures tests schemas scripts docs .github .gitattributes .gitignore README.md LICENSE bootstrap.lock requirements.lock; do
             project+=(--mount "type=bind,src=$PWD/$path,dst=/repo/$path,readonly")
           done
-          docker run "${opts[@]}" "${project[@]}" \
+          docker run "${evaluator_opts[@]}" "${project[@]}" \
             --mount "type=bind,src=$bootstrap/wheelhouse,dst=/wheelhouse,readonly" \
             --mount "type=bind,src=$work,dst=/scratch" "$BENCHMARK_IMAGE" \
             sh /repo/scripts/validate-offline.sh /repo /wheelhouse /scratch /usr/local/bin/python
           mv "$work/agent-input.json" "$work/agent/agent-input.json"
-          docker run "${opts[@]}" \
+          docker run "${agent_opts[@]}" \
             --mount "type=bind,src=$work/agent,dst=/agent-input,readonly" \
             --mount "type=bind,src=$PWD/scripts/isolation_probe.py,dst=/isolation_probe.py,readonly" \
-            "$BENCHMARK_IMAGE" python -I -B /isolation_probe.py --agent-input /agent-input/agent-input.json
+            "$BENCHMARK_IMAGE" python -I -B /isolation_probe.py --agent-input /agent-input/agent-input.json --require-noexec-tmp
           sha256sum "$work/report.json"
