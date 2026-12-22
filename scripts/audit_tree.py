@@ -12,9 +12,25 @@ from benchmark.contracts import (
 
 
 TEXT_SUFFIXES = {".md", ".json", ".py", ".sh", ".yml", ".yaml", ".lock", ".toml", ".txt", ""}
+EXPECTED_PUBLISHABLE_TOP_LEVEL = frozenset({
+    "benchmark", "fixtures", "tests", "schemas", "scripts", "docs",
+    ".github", ".gitattributes", ".gitignore", "README.md", "LICENSE",
+    "bootstrap.lock", "requirements.lock",
+})
 
 
-def audit_tree(root):
+def check_inventory(root, expected=EXPECTED_PUBLISHABLE_TOP_LEVEL):
+    unexpected = sorted(
+        entry.name for entry in root.iterdir()
+        if entry.name not in expected
+    )
+    if unexpected:
+        raise ContractError("unclassified path in review scope")
+
+
+def audit_tree(root, enforce_inventory=False):
+    if enforce_inventory:
+        check_inventory(root)
     for path in sorted(root.rglob("*")):
         if blocked_name(path.name):
             raise ContractError("prohibited filename in review scope")
@@ -42,7 +58,7 @@ def audit_tree(root):
 
 def main(root):
     try:
-        audit_tree(root)
+        audit_tree(root, enforce_inventory=True)
     except (ContractError, OSError, UnicodeError) as error:
         print(f"BLOCKED: project data scan: {error.args[0] if isinstance(error, ContractError) else 'unreadable input'}",
               file=sys.stderr)

@@ -54,11 +54,25 @@ def verify_agent_view(path):
     print("GOLD ISOLATION PASS: only projected case available; repository not mounted")
 
 
+def verify_tmp_noexec_from_mounts(mounts_text):
+    tmp_opts = None
+    for line in mounts_text.splitlines():
+        fields = line.split()
+        if len(fields) >= 4 and fields[1] == "/tmp":
+            tmp_opts = set(fields[3].split(","))
+    if not tmp_opts or "noexec" not in tmp_opts:
+        raise SystemExit("BLOCKED: /tmp must be mounted with noexec in agent-view")
+    print("TMP NOEXEC PASS: /tmp is mounted with noexec")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--agent-input")
+    parser.add_argument("--require-noexec-tmp", action="store_true")
     args = parser.parse_args()
     verify_network()
+    if args.require_noexec_tmp:
+        verify_tmp_noexec_from_mounts(Path("/proc/mounts").read_text(encoding="ascii"))
     if args.agent_input:
         verify_agent_view(args.agent_input)
 
